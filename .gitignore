@@ -3,3 +3,14 @@ dist
 coverage
 *.log
 .DS_Store
+
+.env
+.env.*
+!.env.example
+node_modules/
+
+# Palgu working files (not part of the published repository)
+_project_specs/session/
+_project_specs/todos/
+.srooter/
+palgu/plans/
