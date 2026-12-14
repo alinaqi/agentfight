@@ -1,5 +1,3 @@
-export type FighterKind = 'idle' | 'walk' | 'jump' | 'crouch' | 'attack' | 'blockstun' | 'ko' | 'special' | 'super' | 'win'
-
 export interface AttackDef {
   damage: number
   range: number
@@ -11,6 +9,17 @@ export interface AttackDef {
   active: number
   recovery: number
   chipRatio?: number
+  /** Strike height in world units above the fighter's feet. */
+  height?: readonly [bottom: number, top: number]
+  guard?: 'mid' | 'low' | 'overhead'
+  lunge?: number
+  launch?: number
+  armor?: boolean
+  /** Floors a grounded defender (sweeps, throws, supers). */
+  knockdown?: boolean
+  /** Unblockable grab that only connects on a grounded, neutral target. */
+  throw?: boolean
+  projectile?: { speed: number; height: number; radius: number }
 }
 
 export interface CharacterDef {
@@ -32,7 +41,7 @@ export interface CharacterDef {
 }
 
 export interface MatchEvent {
-  type: 'hit' | 'block' | 'ko' | 'special' | 'super' | 'round' | 'match' | 'timer'
+  type: 'hit' | 'block' | 'throw' | 'tech' | 'ko' | 'special' | 'super' | 'round' | 'match' | 'timer'
   attackerIndex?: number
   defenderIndex?: number
   damage?: number

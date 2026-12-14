@@ -25,7 +25,9 @@ export function renderMenu(root: HTMLElement, options: MenuOptions, onMode: (mod
         <span class="difficulty-label">CPU difficulty for Vs Computer</span>
         ${(['easy', 'normal', 'hard'] as const).map((d) => `<button class="chip ${options.difficulty === d ? 'selected' : ''}" data-difficulty="${d}">${d}</button>`).join('')}
       </div>
-      <p class="legend">${controlsText()}</p>
+      <p class="legend">P1: A/D move · W jump · S crouch · E block · F/G/H light/medium/heavy · Q special · R super
+P2: Arrows move · ↑ jump · ↓ crouch · Numpad0 or ; block · Numpad1/2/3 or , . / attacks · Numpad4 or ' special · Numpad5 or ] super
+Hold back to block · tap forward twice to dash · light+medium throws · down+heavy sweeps</p>
     </div>
   `
   root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
@@ -55,6 +57,74 @@ export function renderSelect(root: HTMLElement, p1: number, p2: number, onPick: 
   root.querySelector<HTMLButtonElement>('[data-start]')?.addEventListener('click', onStart)
 }
 
-export function controlsText(): string {
-  return 'P1: A/D move · W jump · S crouch · E block · F/G/H attack · Q special · R super\nP2: Arrows move · ↑ jump · ↓ crouch · Numpad0 block · Numpad1/2/3 attack · Numpad4 special · Numpad5 super'
+export function renderMoveList(root: HTMLElement, onBack: () => void): void {
+  root.innerHTML = ''
+  root.className = 'screen movelist'
+  root.innerHTML = `
+    <div class="movelist-main">
+      <button class="back" data-back>← Back</button>
+      <h1>Controls & Move List</h1>
+      <section class="controls">
+        <h2>Controls</h2>
+        <div class="control-grid">
+          <div class="control-col">
+            <h3>Player 1</h3>
+            <ul>
+              <li><kbd>A</kbd> / <kbd>D</kbd> — Move left / right</li>
+              <li><kbd>W</kbd> — Jump</li>
+              <li><kbd>S</kbd> — Crouch</li>
+              <li><kbd>E</kbd> — Block</li>
+              <li><kbd>F</kbd> — Light attack</li>
+              <li><kbd>G</kbd> — Medium attack</li>
+              <li><kbd>H</kbd> — Heavy attack</li>
+              <li><kbd>Q</kbd> — Special (uses 25 meter)</li>
+              <li><kbd>R</kbd> — Super (uses full meter)</li>
+            </ul>
+          </div>
+          <div class="control-col">
+            <h3>Player 2</h3>
+            <ul>
+              <li><kbd>←</kbd> / <kbd>→</kbd> — Move left / right</li>
+              <li><kbd>↑</kbd> — Jump</li>
+              <li><kbd>↓</kbd> — Crouch</li>
+              <li><kbd>Numpad 0</kbd> or <kbd>;</kbd> — Block</li>
+              <li><kbd>Numpad 1</kbd> or <kbd>,</kbd> — Light attack</li>
+              <li><kbd>Numpad 2</kbd> or <kbd>.</kbd> — Medium attack</li>
+              <li><kbd>Numpad 3</kbd> or <kbd>/</kbd> — Heavy attack</li>
+              <li><kbd>Numpad 4</kbd> or <kbd>'</kbd> — Special (uses 25 meter)</li>
+              <li><kbd>Numpad 5</kbd> or <kbd>]</kbd> — Super (uses full meter)</li>
+            </ul>
+          </div>
+        </div>
+        <p class="hint">Meter builds when you land hits and drains a little when you get hit. <kbd>Esc</kbd> pauses. <kbd>Enter</kbd> rematches after a match ends.</p>
+      </section>
+      <section class="controls">
+        <h2>Fundamentals</h2>
+        <ul class="fundamentals">
+          <li><strong>Block</strong>: hold <em>back</em> (away from your opponent) or the block key. Hold <em>down-back</em> for lows; stand to block overheads and jump-ins.</li>
+          <li><strong>Chain combos</strong>: if a light or medium connects, press a stronger button to cancel into it: light → medium → heavy → special → super.</li>
+          <li><strong>Throw</strong>: light + medium together up close. Beats blocking; can't grab a jumping or reeling opponent. Throw at the same time to tech.</li>
+          <li><strong>Dash</strong>: tap forward twice. Backdash (tap back twice) is briefly invulnerable.</li>
+          <li><strong>Crouching attacks</strong> hit low; down + heavy is a sweep that knocks down.</li>
+          <li><strong>Juggles</strong>: launchers and air hits pop the opponent up. Keep hitting until they land, then they're floored and invulnerable while they get up.</li>
+          <li><strong>Corners</strong>: hits on a cornered opponent push <em>you</em> back instead.</li>
+        </ul>
+      </section>
+      <section class="moves">
+        <h2>Character Specials</h2>
+        <div class="move-grid">
+          ${ROSTER.map((c) => `
+            <article class="move-card" style="--agent: ${c.color}">
+              <header><span class="glyph">${c.glyph}</span><strong>${c.name}</strong><small>${c.tagline}</small></header>
+              <dl>
+                <dt>Special</dt><dd>${c.moveList.special}</dd>
+                <dt>Super</dt><dd>${c.moveList.super}</dd>
+              </dl>
+            </article>
+          `).join('')}
+        </div>
+      </section>
+    </div>
+  `
+  root.querySelector<HTMLButtonElement>('[data-back]')?.addEventListener('click', onBack)
 }

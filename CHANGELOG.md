@@ -9,7 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Articulated, animated fighters with a distinct look per agent (halo sage, hooded hacker, jet-boot flier, scarf scholar, horned brute, afterimage speedster), poses for every state.
+- Real fighting-game fundamentals: hitbox/hurtbox/pushbox collision, hold-back blocking (down-back for lows), chain cancels, throws and throw techs, dashes and invulnerable backdashes, crouching lows and knockdown sweeps, juggles, knockdown and wakeup, corner pushback, projectile clashes.
+- KO slow motion, round/fight/K.O./PERFECT/TIME announcer, winner poses, round pips, combo counter, red damage trail on health bars.
+- Strategic CPU that guards at the right height, anti-airs, punishes whiffs, throws blockers, chains combos and zones with projectiles.
+- Numpad-free P2 bindings (`, . / ; ' ]`) and a Fundamentals section in the move list.
+- ADR 0003 documenting the combat model.
 - Browser-based 1v1 fighting game with six coding-agent fighters.
 - Local two-player and versus-computer modes with three CPU difficulties.
 - Health, blocking, chip damage, hitstun, combos, power meter, specials and supers.
 - Canvas 2D arena with HUD, particles, hit feedback and fixed-step simulation.
+
+### Changed
+
+- Simulation moved into a pure `stepMatch` and split into focused modules; rematch is now Enter (R is P1's super).
+
+### Fixed
+
+- Time-over draws soft-locked the round; walking backwards turned fighters around (making blocking impossible); the game ran double speed on 120 Hz displays; the match simulated behind the menu; a white overlay flashed every frame; landed hits were counted as blockstun.

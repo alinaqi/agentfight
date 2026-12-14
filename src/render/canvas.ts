@@ -1,4 +1,9 @@
-import type { FighterState, EngineState } from '../game/engine'
+import type { EngineState } from '../game/state'
+import { lookFor } from './looks'
+
+export { drawFighter } from './fighter'
+export { drawHud, resetHud } from './hud'
+export { drawAnnouncer } from './announcer'
 
 export interface RenderFrame {
   ctx: CanvasRenderingContext2D
@@ -18,7 +23,9 @@ export interface Particle {
   size: number
 }
 
-export function drawArena(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
+let arenaCache: { canvas: HTMLCanvasElement; w: number; h: number } | null = null
+
+function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const gradient = ctx.createLinearGradient(0, 0, 0, h)
   gradient.addColorStop(0, '#3b0f2e')
   gradient.addColorStop(0.35, '#6b1d46')
@@ -26,156 +33,73 @@ export function drawArena(ctx: CanvasRenderingContext2D, w: number, h: number, t
   gradient.addColorStop(1, '#07101f')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, w, h)
-
-  const horizon = h - 150
-
   const sunX = w * 0.28
-  const sunY = horizon - 70
-  const sun = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 70)
+  const sunY = h - 220
+  const sun = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 110)
   sun.addColorStop(0, '#ffd166')
   sun.addColorStop(0.35, 'rgba(255,209,102,0.45)')
   sun.addColorStop(1, 'rgba(255,209,102,0)')
   ctx.fillStyle = sun
-  ctx.beginPath()
-  ctx.arc(sunX, sunY, 110, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.fillRect(sunX - 110, sunY - 110, 220, 220)
+}
 
-  ctx.strokeStyle = 'rgba(255,180,92,0.35)'
-  ctx.lineWidth = 2
-  for (let i = -8; i <= 8; i += 1) {
-    const x = w / 2 + i * 90 + Math.sin(t * 2 + i) * 6
-    ctx.beginPath()
-    ctx.moveTo(x, horizon + 40)
-    ctx.lineTo(x - 30, h)
-    ctx.stroke()
-  }
-
+function paintFloor(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const horizon = h - 150
   ctx.fillStyle = 'rgba(8,6,20,0.4)'
   ctx.fillRect(0, horizon, w, h - horizon)
-  const floor = ctx.createLinearGradient(0, horizon, 0, h)
-  floor.addColorStop(0, '#ffb45c')
-  floor.addColorStop(0.15, '#ff5bd0')
-  floor.addColorStop(1, '#07101f')
-  ctx.fillStyle = floor
+  ctx.fillStyle = '#ff7ac8'
   ctx.fillRect(0, horizon - 2, w, 4)
 }
 
-export function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, t: number): void {
-  const cx = f.x
-  const groundY = 500
-  const fy = groundY - f.y - 190
-  const color = f.char.color
-  const bob = f.state === 'idle' ? Math.sin(t * 4) * 4 : 0
-  const crouch = f.state === 'crouch' ? 22 : 0
-  const hurt = f.hitstun > 0 || f.blockstun > 0 ? 6 : 0
+/** Static backdrop is painted once to an offscreen canvas and blitted each frame. */
+function arenaBackdrop(w: number, h: number): HTMLCanvasElement | null {
+  if (arenaCache && arenaCache.w === w && arenaCache.h === h) return arenaCache.canvas
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  paintSky(ctx, w, h)
+  paintFloor(ctx, w, h)
+  arenaCache = { canvas, w, h }
+  return canvas
+}
 
-  ctx.save()
-  ctx.translate(cx, fy + bob)
-  if (f.state === 'attack' || f.state === 'special' || f.state === 'super') {
-    ctx.rotate(f.facing * 0.06 * Math.sin(t * 30))
+export function drawArena(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
+  const backdrop = arenaBackdrop(w, h)
+  if (backdrop) ctx.drawImage(backdrop, 0, 0)
+  else paintSky(ctx, w, h)
+  const horizon = h - 150
+  ctx.strokeStyle = 'rgba(255,180,92,0.35)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  for (let i = -8; i <= 8; i += 1) {
+    const x = w / 2 + i * 90 + Math.sin(t * 2 + i) * 6
+    ctx.moveTo(x, horizon + 40)
+    ctx.lineTo(x - 30, h)
   }
-  if (f.state === 'ko') ctx.rotate(f.facing * -1.4)
-
-  ctx.fillStyle = 'rgba(0,0,0,0.3)'
-  ctx.beginPath()
-  ctx.ellipse(0, 190 + crouch - hurt, 58, 16, 0, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.fillStyle = color
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)'
-  ctx.lineWidth = 4
-  ctx.shadowColor = color
-  ctx.shadowBlur = 34
-  ctx.beginPath()
-  ctx.ellipse(0, 98 - crouch, 33, 42, 0, 0, Math.PI * 2)
-  ctx.fill()
   ctx.stroke()
-  ctx.shadowBlur = 0
+}
 
-  ctx.fillStyle = '#161823'
-  ctx.beginPath()
-  ctx.ellipse(f.facing * 10, 86 - crouch, 14, 10, 0, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.fillStyle = color
-  ctx.shadowColor = color
-  ctx.shadowBlur = 18
-  ctx.fillRect(-20, 72 - crouch, 40, 68 - crouch)
-  ctx.shadowBlur = 0
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'
-  ctx.lineWidth = 4
-  ctx.strokeRect(-20, 72 - crouch, 40, 68 - crouch)
-
-  ctx.strokeStyle = color
-  ctx.lineWidth = 11
-  ctx.shadowColor = color
-  ctx.shadowBlur = 15
-  ctx.beginPath()
-  ctx.moveTo(-20, 86 - crouch)
-  ctx.lineTo(-42, 126 - crouch)
-  ctx.moveTo(20, 86 - crouch)
-  ctx.lineTo(42, 126 - crouch)
-  ctx.moveTo(-15, 140 - crouch)
-  ctx.lineTo(-22, 190)
-  ctx.moveTo(15, 140 - crouch)
-  ctx.lineTo(22, 190)
-  ctx.stroke()
-  ctx.shadowBlur = 0
-
-  ctx.fillStyle = color
-  ctx.shadowColor = color
-  ctx.shadowBlur = 18
-  ctx.font = '700 38px SFMono-Regular, ui-monospace, monospace'
-  ctx.textAlign = 'center'
-  ctx.fillText(f.char.glyph, 0, 110 - crouch)
-  ctx.shadowBlur = 0
-
-  if (f.state === 'block') {
-    ctx.strokeStyle = '#ffffff'
-    ctx.lineWidth = 6
+export function drawProjectiles(ctx: CanvasRenderingContext2D, state: EngineState): void {
+  for (const p of state.projectiles) {
+    const look = lookFor(state.fighters[p.owner]?.char.id ?? '')
+    const dir = Math.sign(p.vx) || 1
+    ctx.globalAlpha = 0.3
+    ctx.fillStyle = look.primary
     ctx.beginPath()
-    ctx.arc(0, 96 - crouch, 58, 0, Math.PI * 2)
-    ctx.stroke()
+    ctx.ellipse(p.x - dir * p.radius, p.y, p.radius * 2.4, p.radius * 1.2, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = look.accent
+    ctx.beginPath()
+    ctx.arc(p.x + dir * 2, p.y, p.radius * 0.5, 0, Math.PI * 2)
+    ctx.fill()
   }
-
-  if (f.hp <= 0) {
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '600 20px SFMono-Regular, ui-monospace, monospace'
-    ctx.fillText('segfault', 0, -24)
-  }
-  ctx.restore()
-}
-
-export function drawHud(ctx: CanvasRenderingContext2D, state: EngineState, w: number): void {
-  const [p1, p2] = state.fighters
-  ctx.font = '600 11px SFMono-Regular, ui-monospace, monospace'
-  ctx.fillStyle = '#e8e6f0'
-  ctx.fillText(p1.char.name.toUpperCase(), 30, 22)
-  ctx.textAlign = 'right'
-  ctx.fillText(p2.char.name.toUpperCase(), w - 24, 22)
-  ctx.textAlign = 'left'
-
-  drawBar(ctx, 24, 30, 300, 12, p1.hp / p1.char.health, '#10b981')
-  drawBar(ctx, w - 324, 30, 300, 12, p2.hp / p2.char.health, '#fb7185')
-  drawBar(ctx, 24, 46, 300, 5, p1.meter / 100, p1.char.color)
-  drawBar(ctx, w - 324, 46, 300, 5, p2.meter / 100, p2.char.color)
-
-  ctx.fillStyle = '#ffffff'
-  ctx.font = '700 34px SFMono-Regular, ui-monospace, monospace'
-  ctx.textAlign = 'center'
-  ctx.fillText(String(Math.max(0, Math.ceil(state.timeLeft))), w / 2, 40)
-  ctx.font = '600 11px SFMono-Regular, ui-monospace, monospace'
-  ctx.fillText(`ROUND ${state.round}`, w / 2, 54)
-}
-
-function drawBar(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, ratio: number, color: string): void {
-  ctx.fillStyle = '#0c0d14'
-  ctx.fillRect(x, y, width, height)
-  ctx.fillStyle = color
-  ctx.fillRect(x, y, Math.max(0, width * Math.min(1, ratio)), height)
-  ctx.strokeStyle = 'rgba(255,255,255,0.3)'
-  ctx.lineWidth = 1
-  ctx.strokeRect(x, y, width, height)
 }
 
 export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]): void {
@@ -188,12 +112,13 @@ export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle
 }
 
 export function drawEffects(ctx: CanvasRenderingContext2D, state: EngineState, t: number): void {
-  if (!state.lastHit) return
+  if (!state.lastHit || state.impactTime > 0.6) return
   const h = state.lastHit
+  ctx.globalAlpha = Math.max(0, 1 - state.impactTime / 0.6)
   ctx.fillStyle = h.kind === 'block' ? '#ffffff' : '#ffd166'
   ctx.font = '700 18px SFMono-Regular, ui-monospace, monospace'
   ctx.textAlign = 'center'
-  ctx.fillText(`-${h.damage}`, h.x, h.y - 10)
+  ctx.fillText(`-${h.damage}`, h.x, h.y - 10 - state.impactTime * 40)
   if (h.kind === 'hit') {
     ctx.strokeStyle = '#ffd166'
     ctx.lineWidth = 3
@@ -208,7 +133,8 @@ export function drawEffects(ctx: CanvasRenderingContext2D, state: EngineState, t
     ctx.lineTo(h.x, h.y + 14)
     ctx.stroke()
   }
-  if (t < 1) {
+  ctx.globalAlpha = 1
+  if (state.hitstop > 0 && t >= 0) {
     ctx.fillStyle = 'rgba(255,255,255,0.06)'
     ctx.fillRect(0, 0, 960, 540)
   }

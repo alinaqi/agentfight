@@ -1,56 +1,50 @@
 import type { GameApp } from '../game/app'
-import { renderGame, setMode } from '../game/app'
-import { setPressed } from '../input/keyboard'
+import { renderGame } from '../game/app'
+
+export const FIXED_STEP = 1 / 60
+const MAX_STEPS_PER_FRAME = 5
+const MAX_FRAME_TIME = 0.1
+
+export interface LoopHooks {
+  /** Read input / run the CPU right before each fixed simulation step. */
+  beforeStep: () => void
+  step: (app: GameApp, dt: number) => void
+  afterRender?: () => void
+}
 
 export function setupCanvas(canvas: HTMLCanvasElement): void {
-  const dpr = Math.min(2, window.devicePixelRatio || 1)
   canvas.width = 960
   canvas.height = 540
   canvas.style.width = 'min(100vw, 1100px)'
   canvas.style.aspectRatio = '16 / 9'
-  void dpr
 }
 
-export function startLoop(app: GameApp): void {
+/** How many fixed steps fit in the accumulated time; leftovers carry to the next frame. */
+export function drainSteps(accumulator: number): { steps: number; rest: number } {
+  const steps = Math.min(MAX_STEPS_PER_FRAME, Math.floor(accumulator / FIXED_STEP + 1e-9))
+  const rest = steps === MAX_STEPS_PER_FRAME ? 0 : accumulator - steps * FIXED_STEP
+  return { steps, rest }
+}
+
+/** Fixed 60 Hz simulation, decoupled from display refresh (60/120/144 Hz all play the same). */
+export function startLoop(app: GameApp, hooks: LoopHooks): () => void {
   let raf = 0
+  let accumulator = 0
   const frame = (now: number): void => {
-    const dt = Math.min(0.05, (now - app.lastTime) / 1000)
+    const dt = Math.min(MAX_FRAME_TIME, Math.max(0, (now - app.lastTime) / 1000))
     app.lastTime = now
     if (app.mode === 'fight') {
-      const fixed = 1 / 60
-      let steps = Math.round(dt / fixed)
-      steps = Math.max(1, Math.min(3, steps))
+      const { steps, rest } = drainSteps(accumulator + dt)
+      accumulator = rest
       for (let i = 0; i < steps; i += 1) {
-        importStep(app, fixed)
+        hooks.beforeStep()
+        hooks.step(app, FIXED_STEP)
       }
     }
     renderGame(app, dt)
+    hooks.afterRender?.()
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
-  window.addEventListener('beforeunload', () => cancelAnimationFrame(raf))
+  return () => cancelAnimationFrame(raf)
 }
-
-function importStep(app: GameApp, dt: number): void {
-  const { stepGame } = requireGameStep()
-  stepGame(app, dt)
-}
-
-function requireGameStep(): { stepGame: (app: GameApp, dt: number) => void } {
-  return { stepGame: (app, dt) => stepGameNow(app, dt) }
-}
-
-function stepGameNow(app: GameApp, dt: number): void {
-  const { stepGame } = gameStepModule
-  stepGame(app, dt)
-}
-
-let gameStepModule: { stepGame: (app: GameApp, dt: number) => void } = {
-  stepGame: (_app, _dt) => undefined
-}
-
-export function setGameStep(step: (app: GameApp, dt: number) => void): void {
-  gameStepModule = { stepGame: step }
-}
-
-export { renderGame, setMode, setPressed }

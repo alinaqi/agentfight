@@ -168,7 +168,7 @@ describe('combat resolution', () => {
     expect(hit.damage).toBeGreaterThan(0)
     expect(defender.hp).toBeLessThan(testChar.health)
     expect(defender.hitstun).toBeGreaterThan(0)
-    expect(defender.x).toBeGreaterThan(350)
+    expect(defender.push).toBeGreaterThan(0)
     expect(attacker.meter).toBe(testChar.attacks.light.meterGain)
     expect(state.events[0]?.type).toBe('hit')
   })

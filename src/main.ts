@@ -1,11 +1,11 @@
 import './styles.css'
-import { createApp, stepGame, restartMatch, changeCharacters, setMode, type Mode, type Difficulty } from './game/app'
-import { setupCanvas, startLoop, setGameStep } from './render/loop'
-import { attachKeyboard, type Action } from './input/keyboard'
-import { applyAction, cpuTick, createSession, resetPressed, type Session } from './game/session'
+import { createApp, stepGame, restartMatch, changeCharacters, setMode, type Difficulty } from './game/app'
+import { setupCanvas, startLoop } from './render/loop'
+import { attachKeyboard, readHeldInput } from './input/keyboard'
+import { cpuTick, createSession, type Session } from './game/session'
 import { ROSTER } from './game/roster'
 import { renderHud } from './ui/hud'
-import { renderMenu, renderSelect } from './ui/menu'
+import { renderMenu, renderMoveList, renderSelect } from './ui/menu'
 
 const appRoot = document.querySelector<HTMLDivElement>('#app')
 if (!appRoot) throw new Error('missing #app')
@@ -29,95 +29,62 @@ const hudEl = hud
 
 setupCanvas(canvas)
 const app = createApp(canvas)
-let session: Session = createSession(app, 'normal', ROSTER[0].id, ROSTER[1].id)
-let mode: Mode = 'menu'
-let difficulty: Difficulty = 'normal'
-let p1Index = 0
-let p2Index = 1
-let paused = false
+setMode(app, 'menu')
+const ui = { difficulty: 'normal' as Difficulty, vsCpu: true, p1: 0, p2: 1 }
+let session: Session = createSession(app, ui.difficulty)
 
-setGameStep(stepGame)
-startLoop(app)
-
+startLoop(app, {
+  beforeStep: () => {
+    app.input[0] = readHeldInput(0)
+    if (ui.vsCpu) cpuTick(session, 1 / 60)
+    else app.input[1] = readHeldInput(1)
+  },
+  step: stepGame,
+  afterRender: () => renderHud(app, hudEl)
+})
 attachKeyboard()
-attachKeyboardListener((action, player) => {
-  if (mode === 'fight' && !paused) {
-    applyAction(app, action, player)
-  }
+
+window.addEventListener('keydown', (event) => {
+  if (app.mode === 'menu' || app.mode === 'select') return
+  if (app.state.state === 'match_end') return onMatchEndKey(event.code)
+  if (event.code === 'Escape') setMode(app, app.mode === 'pause' ? 'fight' : 'pause')
+  else if (event.code === 'KeyM' && app.mode === 'pause') showMenu()
 })
 
-function attachKeyboardListener(fn: (action: Action, player: number) => void): void {
-  window.addEventListener('keydown', (event) => {
-    if (event.code === 'Escape' && mode === 'fight') {
-      paused = !paused
-      setMode(app, paused ? 'pause' : 'fight')
-      return
-    }
-    if (event.code === 'KeyR' && app.state.state === 'match_end') {
-      restartMatch(app)
-      session = createSession(app, difficulty, ROSTER[p1Index].id, ROSTER[p2Index].id)
-      return
-    }
-  })
-  window.addEventListener('keyup', () => {
-    if (mode === 'fight' && !paused) resetPressed(app)
-  })
-  const handler = (action: Action, player: number): void => fn(action, player)
-  window.addEventListener('agentfight-action', handler as unknown as EventListener)
-  void handler
+function onMatchEndKey(code: string): void {
+  if (code === 'Enter') {
+    restartMatch(app)
+    session = createSession(app, ui.difficulty, ROSTER[ui.p1].id, ROSTER[ui.p2].id)
+  } else if (code === 'Escape') showMenu()
 }
 
-function renderMenuScreen(): void {
-  renderMenu(menu, { mode, difficulty, p1: p1Index, p2: p2Index }, (next) => {
-    if (next === 'pause') {
-      mode = 'fight'
-      startFight()
-      setMode(app, 'pause')
-      paused = true
-      return
-    }
-    mode = 'select'
-    renderSelectScreen()
+function showMenu(): void {
+  setMode(app, 'menu')
+  renderMenu(menu, { mode: 'menu', difficulty: ui.difficulty, p1: ui.p1, p2: ui.p2 }, (next) => {
+    if (next === 'pause') return renderMoveList(menu, showMenu)
+    ui.vsCpu = next === 'select'
+    showSelect()
   }, (d) => {
-    difficulty = d
-    renderMenuScreen()
+    ui.difficulty = d
+    showMenu()
   })
 }
 
-function renderSelectScreen(): void {
-  renderSelect(menu, p1Index, p2Index, (player, index) => {
-    if (player === 0) p1Index = index
-    else p2Index = index
-    renderSelectScreen()
-  }, () => {
-    startFight()
-  })
+function showSelect(): void {
+  setMode(app, 'select')
+  renderSelect(menu, ui.p1, ui.p2, (player, index) => {
+    if (player === 0) ui.p1 = index
+    else ui.p2 = index
+    showSelect()
+  }, startFight)
 }
 
 function startFight(): void {
   menu.innerHTML = ''
-  changeCharacters(app, ROSTER[p1Index].id, ROSTER[p2Index].id)
-  session = createSession(app, difficulty, ROSTER[p1Index].id, ROSTER[p2Index].id)
-  mode = 'fight'
-  paused = false
+  menu.className = 'menu-host'
+  changeCharacters(app, ROSTER[ui.p1].id, ROSTER[ui.p2].id)
+  session = createSession(app, ui.difficulty, ROSTER[ui.p1].id, ROSTER[ui.p2].id)
   setMode(app, 'fight')
 }
 
-function frame(): void {
-  if (mode === 'fight' && !paused) {
-    if (difficulty === 'normal' || difficulty === 'easy' || difficulty === 'hard') {
-      cpuTick(session, 1 / 60)
-      app.input[0] = mergeInput(app.input[0], { ...app.input[0] })
-      app.input[1] = mergeInput(app.input[1], { ...app.input[1] })
-    }
-  }
-  renderHud(app, hudEl)
-  requestAnimationFrame(frame)
-}
-
-function mergeInput<T>(_a: T, b: T): T {
-  return b
-}
-
-requestAnimationFrame(frame)
-renderMenuScreen()
+showMenu()

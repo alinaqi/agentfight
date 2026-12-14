@@ -6,6 +6,8 @@ export interface KeyBinding {
 export interface ControlSet {
   name: string
   keys: Record<string, string>
+  /** Second binding per action, e.g. for keyboards without a numpad. */
+  alt?: Record<string, string>
 }
 
 export const PLAYER1: ControlSet = {
@@ -37,40 +39,83 @@ export const PLAYER2: ControlSet = {
     block: 'Numpad0',
     special: 'Numpad4',
     super: 'Numpad5'
+  },
+  alt: {
+    light: 'Comma',
+    medium: 'Period',
+    heavy: 'Slash',
+    block: 'Semicolon',
+    special: 'Quote',
+    super: 'BracketRight'
   }
 }
 
 export type Action = 'left' | 'right' | 'up' | 'down' | 'light' | 'medium' | 'heavy' | 'block' | 'special' | 'super'
 
-const pressed = new Set<string>()
+export interface HeldInput {
+  left: boolean
+  right: boolean
+  up: boolean
+  down: boolean
+  light: boolean
+  medium: boolean
+  heavy: boolean
+  block: boolean
+  special: boolean
+  super: boolean
+}
+
+const held = new Set<string>()
 const listeners = new Set<(action: Action, player: number) => void>()
+
+export function readHeldInput(player: number): HeldInput {
+  const set = player === 0 ? PLAYER1 : PLAYER2
+  const on = (action: Action): boolean => held.has(set.keys[action]) || (set.alt?.[action] !== undefined && held.has(set.alt[action]))
+  return {
+    left: on('left'),
+    right: on('right'),
+    up: on('up'),
+    down: on('down'),
+    light: on('light'),
+    medium: on('medium'),
+    heavy: on('heavy'),
+    block: on('block'),
+    special: on('special'),
+    super: on('super')
+  }
+}
 
 export function keyToAction(code: string, player: number): Action | null {
   const set = player === 0 ? PLAYER1 : PLAYER2
-  for (const [action, key] of Object.entries(set.keys)) {
-    if (key === code) return action as Action
+  for (const keys of [set.keys, set.alt ?? {}]) {
+    for (const [action, key] of Object.entries(keys)) {
+      if (key === code) return action as Action
+    }
   }
   return null
 }
 
 export function attachKeyboard(): () => void {
   const down = (event: KeyboardEvent): void => {
-    if (event.code === 'Space') event.preventDefault()
-    if (pressed.has(event.code)) return
-    pressed.add(event.code)
+    if (event.code === 'Space' || keyToAction(event.code, 0) || keyToAction(event.code, 1)) event.preventDefault?.()
+    const wasHeld = held.has(event.code)
+    held.add(event.code)
     for (const player of [0, 1]) {
       const action = keyToAction(event.code, player)
-      if (action) listeners.forEach((fn) => fn(action, player))
+      if (action && !wasHeld) listeners.forEach((fn) => fn(action, player))
     }
   }
   const up = (event: KeyboardEvent): void => {
-    pressed.delete(event.code)
+    held.delete(event.code)
   }
+  const blur = (): void => held.clear()
   window.addEventListener('keydown', down)
   window.addEventListener('keyup', up)
+  window.addEventListener('blur', blur)
   return () => {
     window.removeEventListener('keydown', down)
     window.removeEventListener('keyup', up)
+    window.removeEventListener('blur', blur)
   }
 }
 

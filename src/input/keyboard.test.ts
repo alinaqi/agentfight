@@ -14,6 +14,13 @@ describe('keyboard', () => {
     expect(keyToAction('Numpad5', 1)).toBe('super')
   })
 
+  it('gives P2 numpad-free alternates', () => {
+    expect(keyToAction('Comma', 1)).toBe('light')
+    expect(keyToAction('Slash', 1)).toBe('heavy')
+    expect(keyToAction('BracketRight', 1)).toBe('super')
+    expect(keyToAction('Comma', 0)).toBeNull()
+  })
+
   it('does not leak a P1 key to P2', () => {
     expect(keyToAction('KeyA', 1)).toBeNull()
     expect(keyToAction('ArrowLeft', 0)).toBeNull()

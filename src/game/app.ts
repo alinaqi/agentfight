@@ -1,22 +1,13 @@
 import { getCharacter, ROSTER } from './roster'
-import { createMatch, faceOpponent, stepFighter, type EngineState, type FighterInput } from './engine'
-import { drawArena, drawEffects, drawFighter, drawHud, drawParticles, type Particle } from '../render/canvas'
+import { createMatch, type EngineState, type FighterInput } from './state'
+import { stepMatch } from './match'
+import { drawAnnouncer, drawArena, drawEffects, drawFighter, drawHud, drawParticles, drawProjectiles, resetHud, type Particle } from '../render/canvas'
 
 export type Mode = 'menu' | 'select' | 'fight' | 'pause'
 export type Difficulty = 'easy' | 'normal' | 'hard'
 
-const IDLE_INPUT: FighterInput = {
-  left: false,
-  right: false,
-  up: false,
-  down: false,
-  light: false,
-  medium: false,
-  heavy: false,
-  block: false,
-  special: false,
-  super: false
-}
+const IDLE_INPUT: FighterInput = { left: false, right: false, up: false, down: false, light: false, medium: false, heavy: false, block: false, special: false, super: false }
+const MAX_PARTICLES = 160
 
 export interface GameApp {
   canvas: HTMLCanvasElement
@@ -32,240 +23,79 @@ export interface GameApp {
 }
 
 export function createApp(canvas: HTMLCanvasElement): GameApp {
-  const ctx = canvas.getContext('2d')
+  const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('Canvas 2D not supported')
-  const state = createMatch(ROSTER[0], ROSTER[1])
   return {
-    canvas,
-    ctx,
-    mode: 'fight',
-    state,
-    particles: [],
-    input: [{ ...IDLE_INPUT }, { ...IDLE_INPUT }],
-    time: 0,
-    lastTime: performance.now(),
-    fps: 0,
-    memory: 0
+    canvas, ctx, mode: 'fight', state: createMatch(ROSTER[0], ROSTER[1]), particles: [],
+    input: [{ ...IDLE_INPUT }, { ...IDLE_INPUT }], time: 0, lastTime: performance.now(), fps: 0, memory: 0
   }
 }
 
 export function stepGame(app: GameApp, dt: number): void {
   if (app.mode === 'pause') return
-  const state = app.state
-  if (state.hitstop > 0) {
-    state.hitstop -= dt
-    return
-  }
-  if (state.introTimer > 0) {
-    state.introTimer -= dt
-    return
-  }
-  if (state.timeLeft > 0) state.timeLeft -= dt
-  if (state.timeLeft <= 0) {
-    state.timeLeft = 0
-    state.events.push({ type: 'timer' })
-    endRound(state)
-    return
-  }
-  faceOpponent(state.fighters[0], state.fighters[1])
-  faceOpponent(state.fighters[1], state.fighters[0])
-  stepFighter(state.fighters[0], app.input[0], dt)
-  stepFighter(state.fighters[1], app.input[1], dt)
-  resolveActiveAttacks(state)
+  stepMatch(app.state, app.input, dt, (x, y, blocked) => spawnSparks(app, { x, y, blocked }))
   stepParticles(app, dt)
   app.time += dt
-  app.state.shake = Math.max(0, app.state.shake - dt * 40)
 }
 
-function resolveActiveAttacks(state: EngineState): void {
-  for (const f of state.fighters) {
-    if (f.attackPhase !== 'active' || f.attackHasHit) continue
-    const other = state.fighters[1 - f.index]
-    const attack = f.attackKind === 'special' ? f.char.special : f.attackKind === 'super' ? f.char.superMove : f.attackKind ? f.char.attacks[f.attackKind] : null
-    if (!attack) continue
-    const distance = Math.abs(f.x - other.x)
-    if (distance <= attack.range && other.state !== 'ko') {
-      f.attackHasHit = true
-      const hit = hitOpponent(state, f.index, attack)
-      const x = f.x + (other.x - f.x) / 2
-      spawnHitParticles(appFromState(state), x, other.y ? 300 : 350, hit)
-    }
-  }
-}
-
-function hitOpponent(state: EngineState, attackerIndex: number, attack: import('../game/types').AttackDef): import('../game/engine').HitResult {
-  const defender = state.fighters[1 - attackerIndex]
-  const targetX = 30
-  void defender
-  const result = defender.state === 'block'
-    ? applyBlockOnly(state, attackerIndex, attack)
-    : applyCleanOnly(state, attackerIndex, attack, targetX)
-  state.events.push({
-    type: result.blocked ? 'block' : 'hit',
-    attackerIndex,
-    defenderIndex: defender.index,
-    damage: result.damage,
-    attack
-  })
-  if (defender.hp <= 0) {
-    defender.hp = 0
-    defender.state = 'ko'
-    state.events.push({ type: 'ko', attackerIndex, defenderIndex: defender.index })
-  }
-  return result
-}
-
-function applyBlockOnly(state: EngineState, attackerIndex: number, attack: import('../game/types').AttackDef): import('../game/engine').HitResult {
-  const attacker = state.fighters[attackerIndex]
-  const defender = state.fighters[1 - attackerIndex]
-  const damage = Math.max(1, Math.round(attack.damage * 0.18))
-  defender.hp = Math.max(0, defender.hp - damage)
-  defender.blockstun = attack.blockstun
-  defender.state = 'blockstun'
-  attacker.meter = Math.min(100, attacker.meter + Math.round(attack.meterGain / 2))
-  state.lastHit = { kind: 'block', x: defender.x - 20 * defender.facing, y: 300, damage, defenderIndex: defender.index, attack }
-  state.shake = Math.min(12, state.shake + 1)
-  return { damage, blocked: true, ko: defender.hp === 0, super: false }
-}
-
-function applyCleanOnly(state: EngineState, attackerIndex: number, attack: import('../game/types').AttackDef, targetX: number): import('../game/engine').HitResult {
-  const attacker = state.fighters[attackerIndex]
-  const defender = state.fighters[1 - attackerIndex]
-  const damage = Math.round(attack.damage)
-  defender.hp = Math.max(0, defender.hp - damage)
-  defender.hitstun = attack.hitstun
-  defender.state = 'blockstun'
-  defender.x += targetX * attacker.facing
-  defender.meter = Math.max(0, defender.meter - 4)
-  attacker.meter = Math.min(100, attacker.meter + attack.meterGain)
-  state.lastHit = { kind: 'hit', x: defender.x, y: 300, damage, defenderIndex: defender.index, attack }
-  state.shake = Math.min(12, state.shake + 4 + damage / 50)
-  state.hitstop = attacker.attackKind === 'super' ? 0.16 : 0.06
-  return { damage, blocked: false, ko: defender.hp === 0, super: attacker.attackKind === 'super' }
-}
-
-function spawnHitParticles(app: GameApp, x: number, y: number, hit: { damage: number; blocked: boolean }): void {
-  const color = hit.blocked ? '#ffffff' : '#ffd166'
-  for (let i = 0; i < 8; i += 1) {
-    app.particles.push({
-      x,
-      y,
-      vx: Math.cos((i / 8) * Math.PI * 2) * 120,
-      vy: Math.sin((i / 8) * Math.PI * 2) * 120,
-      life: 0.3,
-      color,
-      size: 4
-    })
+function spawnSparks(app: GameApp, hit: { x: number; y: number; blocked: boolean }): void {
+  const count = hit.blocked ? 6 : 14
+  const color = hit.blocked ? '#9be7ff' : '#ffd166'
+  for (let i = 0; i < count && app.particles.length < MAX_PARTICLES; i += 1) {
+    const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4
+    const speed = 140 + Math.random() * 220
+    app.particles.push({ x: hit.x, y: hit.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 60, life: 0.35, color, size: hit.blocked ? 3 : 5 })
   }
 }
 
 function stepParticles(app: GameApp, dt: number): void {
+  let kept = 0
   for (const p of app.particles) {
     p.life -= dt
     p.x += p.vx * dt
     p.y += p.vy * dt
+    p.vy += 900 * dt
+    if (p.life > 0) app.particles[kept++] = p
   }
-  app.particles = app.particles.filter((p) => p.life > 0)
-}
-
-function endRound(state: EngineState): void {
-  const p1 = state.fighters[0]
-  const p2 = state.fighters[1]
-  if (p1.hp === p2.hp) return
-  const winner = p1.hp > p2.hp ? 0 : 1
-  state.scores[winner] += 1
-  state.events.push({ type: 'round', round: state.round, winner })
-  if (state.scores[winner] >= 2) {
-    state.winner = winner
-    state.state = 'match_end'
-    state.events.push({ type: 'match', winner })
-  } else {
-    state.round += 1
-    resetRound(state)
-  }
-}
-
-function resetRound(state: EngineState): void {
-  state.timeLeft = 99
-  state.introTimer = 0.8
-  state.hitstop = 0
-  state.lastHit = null
-  state.fighters[0].hp = state.fighters[0].char.health
-  state.fighters[0].meter = 0
-  state.fighters[0].x = 360
-  state.fighters[0].y = 0
-  state.fighters[0].state = 'idle'
-  state.fighters[1].hp = state.fighters[1].char.health
-  state.fighters[1].meter = 0
-  state.fighters[1].x = 600
-  state.fighters[1].y = 0
-  state.fighters[1].state = 'idle'
-}
-
-function appFromState(_state: EngineState): GameApp {
-  return currentApp
-}
-
-let currentApp: GameApp
-
-export function bindApp(app: GameApp): void {
-  currentApp = app
+  app.particles.length = kept
 }
 
 export function renderGame(app: GameApp, dt: number): void {
-  const { ctx, canvas } = app
+  const { ctx, canvas, state } = app
   const w = canvas.width
   const h = canvas.height
-  ctx.clearRect(0, 0, w, h)
-  const shakeX = app.state.shake > 0 ? Math.sin(app.time * 90) * app.state.shake : 0
+  const shake = state.shake > 0 ? Math.sin(app.time * 90) * state.shake : 0
   ctx.save()
-  ctx.translate(shakeX, 0)
+  ctx.translate(shake, shake * 0.3)
   drawArena(ctx, w, h, app.time)
-  drawFighter(ctx, app.state.fighters[0], app.time)
-  drawFighter(ctx, app.state.fighters[1], app.time)
+  for (const f of backToFront(state)) drawFighter(ctx, f, app.time)
+  drawProjectiles(ctx, state)
   drawParticles(ctx, app.particles)
-  drawEffects(ctx, app.state, app.time - Math.floor(app.time))
+  drawEffects(ctx, state, app.time)
   ctx.restore()
-  drawHud(ctx, app.state, w)
-  if (app.state.state === 'match_end') {
-    drawEnd(ctx, app.state, w, h)
-  }
-  if (app.state.introTimer > 0) {
-    ctx.fillStyle = 'rgba(12,13,20,0.12)'
-    ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '700 22px SFMono-Regular, ui-monospace, monospace'
-    ctx.textAlign = 'center'
-    ctx.fillText(app.state.fighters[0].char.name.toUpperCase(), w / 2, 80)
-    ctx.fillText('VS', w / 2, 108)
-    ctx.fillText(app.state.fighters[1].char.name.toUpperCase(), w / 2, 136)
-    ctx.font = '600 11px SFMono-Regular, ui-monospace, monospace'
-    ctx.fillText('READY?', w / 2, 152)
-  }
-  if (app.mode === 'pause') {
-    ctx.fillStyle = 'rgba(12,13,20,0.8)'
-    ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '700 32px SFMono-Regular, ui-monospace, monospace'
-    ctx.textAlign = 'center'
-    ctx.fillText('PAUSED', w / 2, h / 2)
-  }
+  drawHud(ctx, state, w, dt)
+  if (app.mode === 'fight' || app.mode === 'pause') drawAnnouncer(ctx, state, { w, h })
+  if (app.mode === 'pause') drawPause(ctx, w, h)
   const mem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
-  const memory = mem ? mem.usedJSHeapSize / 1024 / 1024 : 0
-  app.memory = memory
-  app.fps = dt > 0 ? 1 / dt : 0
+  app.memory = mem ? mem.usedJSHeapSize / 1024 / 1024 : 0
+  app.fps = dt > 0 ? app.fps * 0.9 + (1 / dt) * 0.1 : app.fps
 }
 
-function drawEnd(ctx: CanvasRenderingContext2D, state: EngineState, w: number, h: number): void {
-  ctx.fillStyle = 'rgba(12,13,20,0.75)'
+/** The attacking fighter draws on top so strikes read clearly. */
+function backToFront(state: EngineState): EngineState['fighters'] {
+  const [a, b] = state.fighters
+  return a.attackKind && !b.attackKind ? [b, a] : [a, b]
+}
+
+function drawPause(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  ctx.fillStyle = 'rgba(12,13,20,0.8)'
   ctx.fillRect(0, 0, w, h)
-  const winner = state.winner === null ? '' : state.fighters[state.winner].char.name.toUpperCase()
   ctx.fillStyle = '#ffffff'
-  ctx.font = '700 42px SFMono-Regular, ui-monospace, monospace'
+  ctx.font = '800 36px SFMono-Regular, ui-monospace, monospace'
   ctx.textAlign = 'center'
-  ctx.fillText(`${winner} WINS`, w / 2, h / 2)
-  ctx.font = '600 16px SFMono-Regular, ui-monospace, monospace'
-  ctx.fillText('Press R to rematch', w / 2, h / 2 + 40)
+  ctx.fillText('PAUSED', w / 2, h / 2)
+  ctx.font = '600 14px SFMono-Regular, ui-monospace, monospace'
+  ctx.fillText('Esc to resume · M for menu', w / 2, h / 2 + 32)
 }
 
 export function setMode(app: GameApp, mode: Mode): void {
@@ -274,6 +104,8 @@ export function setMode(app: GameApp, mode: Mode): void {
 
 export function restartMatch(app: GameApp): void {
   app.state = createMatch(app.state.fighters[0].char, app.state.fighters[1].char)
+  app.particles.length = 0
+  resetHud()
   app.mode = 'fight'
 }
 
@@ -281,4 +113,6 @@ export function changeCharacters(app: GameApp, p1Id: string, p2Id: string): void
   const p1 = getCharacter(p1Id) ?? ROSTER[0]
   const p2 = getCharacter(p2Id) ?? ROSTER[1]
   app.state = createMatch(p1, p2)
+  app.particles.length = 0
+  resetHud()
 }

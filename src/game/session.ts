@@ -26,7 +26,7 @@ export interface Session {
 }
 
 export function createSession(app: GameApp, difficulty: Difficulty = 'normal', p1Id = ROSTER[0].id, p2Id = ROSTER[1].id): Session {
-  return { app, cpu: createCpu(), difficulty, p1Id, p2Id }
+  return { app, cpu: createCpu(difficulty), difficulty, p1Id, p2Id }
 }
 
 export function applyAction(app: GameApp, action: Action, player: number): void {
@@ -49,14 +49,15 @@ export function resetPressed(app: GameApp): void {
 }
 
 export function cpuTick(session: Session, dt: number): void {
-  const input = cpuInput(session.cpu, session.app.state.fighters[1].x, session.app.state.fighters[0].x, dt, session.difficulty)
-  session.app.input[1] = input
+  const { fighters, projectiles } = session.app.state
+  session.app.input[1] = cpuInput(session.cpu, { me: fighters[1], opp: fighters[0], projectiles }, dt)
 }
 
 export function keyLegend(): string {
   return [
     'P1: A/D move · W jump · S crouch · E block · F/G/H attack · Q special · R super',
-    'P2: Arrows move · ↑ jump · ↓ crouch · Numpad0 block · Numpad1/2/3 attack · Numpad4 special · Numpad5 super'
+    'P2: Arrows move · ↑ jump · ↓ crouch · Numpad0 block · Numpad1/2/3 attack · Numpad4 special · Numpad5 super',
+    'Both: hold back to block (down-back for lows) · tap forward twice to dash · light+medium to throw · down+heavy to sweep'
   ].join('\n')
 }
 
