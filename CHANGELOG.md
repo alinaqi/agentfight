@@ -28,4 +28,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Key taps shorter than one frame were dropped (input was only sampled from held keys); presses are now latched per player until the next simulation step.
 - Time-over draws soft-locked the round; walking backwards turned fighters around (making blocking impossible); the game ran double speed on 120 Hz displays; the match simulated behind the menu; a white overlay flashed every frame; landed hits were counted as blockstun.

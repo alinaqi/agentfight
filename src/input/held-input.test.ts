@@ -37,8 +37,33 @@ describe('held input', () => {
     const down = calls.find(([type]) => type === 'keydown')?.[1]
     const up = calls.find(([type]) => type === 'keyup')?.[1]
     down?.(fakeKeyEvent(PLAYER1.keys.right, 'keydown'))
+    readHeldInput(0)
     up?.(fakeKeyEvent(PLAYER1.keys.right, 'keyup'))
     expect(readHeldInput(0).right).toBe(false)
+    detach?.()
+  })
+
+  it('still reports a tap released before the next sample, exactly once', () => {
+    const off = attachKeyboard()
+    detach = off
+    const down = calls.find(([type]) => type === 'keydown')?.[1]
+    const up = calls.find(([type]) => type === 'keyup')?.[1]
+    down?.(fakeKeyEvent(PLAYER1.keys.light, 'keydown'))
+    up?.(fakeKeyEvent(PLAYER1.keys.light, 'keyup'))
+    expect(readHeldInput(0).light).toBe(true)
+    expect(readHeldInput(0).light).toBe(false)
+    detach?.()
+  })
+
+  it('keeps one player reading from consuming the other player\'s taps', () => {
+    const off = attachKeyboard()
+    detach = off
+    const down = calls.find(([type]) => type === 'keydown')?.[1]
+    const up = calls.find(([type]) => type === 'keyup')?.[1]
+    down?.(fakeKeyEvent(PLAYER2.keys.heavy, 'keydown'))
+    up?.(fakeKeyEvent(PLAYER2.keys.heavy, 'keyup'))
+    readHeldInput(0)
+    expect(readHeldInput(1).heavy).toBe(true)
     detach?.()
   })
 

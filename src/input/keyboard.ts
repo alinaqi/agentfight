@@ -66,12 +66,16 @@ export interface HeldInput {
 }
 
 const held = new Set<string>()
+/** Keys pressed since each player last sampled: a tap shorter than a frame still counts once. */
+const tapped: [Set<string>, Set<string>] = [new Set(), new Set()]
 const listeners = new Set<(action: Action, player: number) => void>()
 
 export function readHeldInput(player: number): HeldInput {
   const set = player === 0 ? PLAYER1 : PLAYER2
-  const on = (action: Action): boolean => held.has(set.keys[action]) || (set.alt?.[action] !== undefined && held.has(set.alt[action]))
-  return {
+  const taps = tapped[player === 0 ? 0 : 1]
+  const down = (code: string | undefined): boolean => code !== undefined && (held.has(code) || taps.has(code))
+  const on = (action: Action): boolean => down(set.keys[action]) || down(set.alt?.[action])
+  const input = {
     left: on('left'),
     right: on('right'),
     up: on('up'),
@@ -83,6 +87,8 @@ export function readHeldInput(player: number): HeldInput {
     special: on('special'),
     super: on('super')
   }
+  taps.clear()
+  return input
 }
 
 export function keyToAction(code: string, player: number): Action | null {
@@ -100,6 +106,7 @@ export function attachKeyboard(): () => void {
     if (event.code === 'Space' || keyToAction(event.code, 0) || keyToAction(event.code, 1)) event.preventDefault?.()
     const wasHeld = held.has(event.code)
     held.add(event.code)
+    if (!wasHeld) tapped.forEach((taps) => taps.add(event.code))
     for (const player of [0, 1]) {
       const action = keyToAction(event.code, player)
       if (action && !wasHeld) listeners.forEach((fn) => fn(action, player))
@@ -108,7 +115,10 @@ export function attachKeyboard(): () => void {
   const up = (event: KeyboardEvent): void => {
     held.delete(event.code)
   }
-  const blur = (): void => held.clear()
+  const blur = (): void => {
+    held.clear()
+    tapped.forEach((taps) => taps.clear())
+  }
   window.addEventListener('keydown', down)
   window.addEventListener('keyup', up)
   window.addEventListener('blur', blur)

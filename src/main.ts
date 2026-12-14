@@ -30,6 +30,7 @@ const hudEl = hud
 setupCanvas(canvas)
 const app = createApp(canvas)
 setMode(app, 'menu')
+if (import.meta.env.DEV) Object.assign(window, { __agentFight: app })
 const ui = { difficulty: 'normal' as Difficulty, vsCpu: true, p1: 0, p2: 1 }
 let session: Session = createSession(app, ui.difficulty)
 
