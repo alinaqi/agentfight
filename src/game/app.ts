@@ -1,7 +1,7 @@
 import { getCharacter, ROSTER } from './roster'
 import { createMatch, type EngineState, type FighterInput } from './state'
 import { stepMatch } from './match'
-import { drawAnnouncer, drawArena, drawEffects, drawFighter, drawHud, drawParticles, drawProjectiles, resetHud, type Particle } from '../render/canvas'
+import { drawAnnouncer, drawArena, drawEffects, drawFighter, drawHud, drawParticles, drawProjectiles, preloadSprites, resetHud, type Particle } from '../render/canvas'
 
 export type Mode = 'menu' | 'select' | 'fight' | 'pause'
 export type Difficulty = 'easy' | 'normal' | 'hard'
@@ -25,6 +25,7 @@ export interface GameApp {
 export function createApp(canvas: HTMLCanvasElement): GameApp {
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('Canvas 2D not supported')
+  preloadSprites([ROSTER[0].id, ROSTER[1].id])
   return {
     canvas, ctx, mode: 'fight', state: createMatch(ROSTER[0], ROSTER[1]), particles: [],
     input: [{ ...IDLE_INPUT }, { ...IDLE_INPUT }], time: 0, lastTime: performance.now(), fps: 0, memory: 0
@@ -112,6 +113,7 @@ export function restartMatch(app: GameApp): void {
 export function changeCharacters(app: GameApp, p1Id: string, p2Id: string): void {
   const p1 = getCharacter(p1Id) ?? ROSTER[0]
   const p2 = getCharacter(p2Id) ?? ROSTER[1]
+  preloadSprites([p1.id, p2.id])
   app.state = createMatch(p1, p2)
   app.particles.length = 0
   resetHud()

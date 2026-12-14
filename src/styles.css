@@ -366,3 +366,13 @@ kbd {
 .fundamentals strong {
   color: #ffd166;
 }
+
+.agent .portrait {
+  display: block;
+  height: 120px;
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto 0.4rem;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}

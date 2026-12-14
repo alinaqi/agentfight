@@ -1,4 +1,5 @@
 import { ROSTER } from '../game/roster'
+import { spriteUrl } from '../render/sprites'
 import type { Mode } from '../game/app'
 
 export interface MenuOptions {
@@ -45,7 +46,7 @@ export function renderSelect(root: HTMLElement, p1: number, p2: number, onPick: 
     <div class="select-main">
       <h1>Choose your agent</h1>
       <div class="select-grid">
-        ${ROSTER.map((c, i) => `<button class="agent ${i === p1 ? 'p1' : ''} ${i === p2 ? 'p2' : ''}" data-index="${i}"><span class="glyph">${c.glyph}</span><strong>${c.name}</strong><small>${c.tagline}</small></button>`).join('')}
+        ${ROSTER.map((c, i) => `<button class="agent ${i === p1 ? 'p1' : ''} ${i === p2 ? 'p2' : ''}" data-index="${i}" style="--agent: ${c.color}"><img class="portrait" src="${spriteUrl(c.id, 'portrait')}" alt=""/><strong>${c.name}</strong><small>${c.tagline}</small></button>`).join('')}
       </div>
       <p class="pick">P1: ${ROSTER[p1].name} · P2: ${ROSTER[p2].name}</p>
       <button class="card primary" data-start>Start Fight</button>

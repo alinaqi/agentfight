@@ -14,3 +14,6 @@ _project_specs/session/
 _project_specs/todos/
 .srooter/
 palgu/plans/
+
+# Raw AI pose sheets (regenerate with scripts/sprites/generate.ts; processed sprites live in public/sprites)
+art/raw/

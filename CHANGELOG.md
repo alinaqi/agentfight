@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Illustrated characters: 16 hand-painted-style poses per agent (stance, walk, crouch, jump, jab, kick, heavy, block, hit, down, win, special, super, sweep, grab, dash) generated on Replicate (gpt-image-2 + nano-banana), chroma-keyed and packed into one WebP atlas per character by `scripts/sprites/`. Loaded on demand for the two fighters in a match, with breathing, hit shake, hit flash, aura and afterimages layered on top; the vector rig remains as the loading fallback. Select screen shows character portraits.
+
 - Articulated, animated fighters with a distinct look per agent (halo sage, hooded hacker, jet-boot flier, scarf scholar, horned brute, afterimage speedster), poses for every state.
 - Real fighting-game fundamentals: hitbox/hurtbox/pushbox collision, hold-back blocking (down-back for lows), chain cancels, throws and throw techs, dashes and invulnerable backdashes, crouching lows and knockdown sweeps, juggles, knockdown and wakeup, corner pushback, projectile clashes.
 - KO slow motion, round/fight/K.O./PERFECT/TIME announcer, winner poses, round pips, combo counter, red damage trail on health bars.

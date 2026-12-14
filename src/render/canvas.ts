@@ -1,7 +1,16 @@
 import type { EngineState } from '../game/state'
 import { lookFor } from './looks'
 
-export { drawFighter } from './fighter'
+import { drawFighter as drawRigFighter } from './fighter'
+import { drawSpriteFighter } from './sprites'
+import type { FighterState } from '../game/state'
+
+export { preloadSprites, spriteUrl } from './sprites'
+
+/** Illustrated sprite when loaded, vector rig as an instant fallback. */
+export function drawFighter(ctx: CanvasRenderingContext2D, f: FighterState, t: number): void {
+  if (!drawSpriteFighter(ctx, f, t)) drawRigFighter(ctx, f, t)
+}
 export { drawHud, resetHud } from './hud'
 export { drawAnnouncer } from './announcer'
 
