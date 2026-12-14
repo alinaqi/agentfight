@@ -1,6 +1,7 @@
 import { attackOf } from './attacks'
 import type { Difficulty } from './app'
 import type { FighterInput, FighterState, Projectile } from './state'
+import type { MoveStyle } from './types'
 
 type Press = Partial<FighterInput>
 
@@ -71,10 +72,23 @@ function react(cpu: CpuState, view: CpuView): Press | null {
   const { me, opp } = view
   if (!me.onGround || me.hitstun > 0 || me.state === 'knockdown') return null
   const gap = Math.abs(opp.x - me.x)
-  if (threatened(view) && cpu.reads.guard) return { ...away(view), down: lowThreat(view) }
+  if (threatened(view) && cpu.reads.guard) return superFits(view, 'threat') ? { super: true } : { ...away(view), down: lowThreat(view) }
   if (!opp.onGround && opp.state !== 'juggle' && gap < 150 && cpu.reads.antiAir) return { heavy: true }
-  if (opp.attackPhase === 'recovery' && gap < 130 && cpu.reads.punish) return punish(cpu, me)
+  if (opp.attackPhase === 'recovery' && gap < 130 && cpu.reads.punish) return punish(cpu, view)
   return null
+}
+
+type Moment = 'threat' | 'punish' | 'close' | 'far'
+
+/** Where each kind of super is worth its meter (a counter only works against an incoming strike). */
+const SUPER_MOMENTS: Record<MoveStyle, readonly Moment[]> = {
+  counter: ['threat'], barrage: ['punish', 'close'], pull: ['far', 'punish'],
+  beam: ['far', 'punish'], grab: ['punish', 'close'], teleport: ['far', 'punish']
+}
+
+function superFits(view: CpuView, moment: Moment): boolean {
+  const style = view.me.char.superMove.style
+  return view.me.meter >= 100 && !!style && SUPER_MOMENTS[style].includes(moment)
 }
 
 function threatened(view: CpuView): boolean {
@@ -91,8 +105,8 @@ function lowThreat(view: CpuView): boolean {
   return move?.guard === 'low' || projectile?.attack.guard === 'low'
 }
 
-function punish(cpu: CpuState, me: FighterState): Press {
-  if (me.meter >= 100) return { super: true }
+function punish(cpu: CpuState, view: CpuView): Press {
+  if (superFits(view, 'punish')) return { super: true }
   cpu.plan = [{ press: {}, time: TAP }, { press: { heavy: true }, time: TAP }]
   return { medium: true }
 }
@@ -107,12 +121,13 @@ function decide(cpu: CpuState, view: CpuView): Press {
   if (gap > 260) return zone(cpu, view, roll)
   if (gap > 110) return roll < tune.aggression ? dashIn(cpu, view) : roll < 0.85 ? toward(view) : { down: true }
   if (opp.state === 'block' || opp.blockstun > 0) return roll < 0.5 ? throwIt(cpu) : chain(cpu)
-  if (roll < tune.aggression) return me.meter >= 100 && roll < 0.2 ? { super: true } : chain(cpu)
+  if (roll < tune.aggression) return superFits(view, 'close') && roll < 0.2 ? { super: true } : chain(cpu)
   return roll < 0.85 ? { ...away(view), down: roll < 0.75 } : { down: true, heavy: true }
 }
 
 function zone(cpu: CpuState, view: CpuView, roll: number): Press {
   const { me } = view
+  if (superFits(view, 'far') && roll < 0.25) return { super: true }
   if (me.char.special.projectile && me.meter >= 25 && roll < 0.45) return { special: true }
   if (roll < 0.15) return { up: true, ...toward(view) }
   return roll < 0.35 ? dashIn(cpu, view) : toward(view)

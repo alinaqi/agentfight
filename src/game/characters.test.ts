@@ -14,6 +14,14 @@ describe('roster', () => {
     expect(supers.size).toBe(ROSTER.length)
   })
 
+  it('gives every agent a distinct type and a story', () => {
+    const archetypes = new Set(ROSTER.map((c) => c.archetype))
+    expect(archetypes.size).toBe(ROSTER.length)
+    for (const char of ROSTER) {
+      expect(char.story.trim().length).toBeGreaterThan(40)
+    }
+  })
+
   it('looks up an agent by id case-insensitively', () => {
     expect(getCharacter('CODEX')?.name).toBe('Codex')
     expect(getCharacter('missing')).toBeUndefined()
@@ -22,8 +30,10 @@ describe('roster', () => {
   it('builds a move list from roster data', () => {
     const list = moveList(ROSTER[0])
     expect(list).toContain('Claude Code')
+    expect(list).toContain('All-Rounder')
     expect(list).toContain('Special')
     expect(list).toContain('Super')
+    expect(list).toContain('Story')
   })
 
   it('creates fighters for every agent without exceptions', () => {

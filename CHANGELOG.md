@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Six distinct super types: Claude counter stance (Request Changes), Codex six-hit barrage (Ship It Rush), Antigravity gravity-well pull (Zero Gravity Review), Kimi piercing four-hit beam (Long Horizon), Zcode armored unblockable command grab (Force Push), T3 invulnerable teleport cross-up (T3 Realtime). Data-driven via `style`/`hits`/`invuln` on moves (`src/game/supers.ts`). The CPU only spends each super where it works, and counters get a "COUNTER!" callout and parry sound.
+- Agent files on the move list and select screen: each coding agent now has a distinct fighting type (All-Rounder, Rushdown, Aerialist, Zoner, Bruiser, Speedster) and a one-paragraph backstory, alongside its special and super powers.
 - Painted stage backgrounds at real locations (Golden Gate Bridge, California Street in San Francisco; Temple of Heaven, Forbidden City in Beijing). Matches with Kimi or Zcode are fought in Beijing, otherwise P1 hosts. Generator: `scripts/stages/`.
 - ElevenLabs soundtrack (menu, San Francisco and Beijing themes), 17 sound effects and announcer calls (rounds, Fight, K.O., Perfect, Time, Draw, winner). Pure cue director (`src/audio/cues.ts`) plus a lazy Web Audio player. N mutes. Generator: `scripts/audio/`.
 - "developed with palgu>" watermark on every frame.

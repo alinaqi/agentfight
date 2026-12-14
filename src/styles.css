@@ -289,6 +289,20 @@ kbd {
   color: var(--muted);
 }
 
+.move-card .type {
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.move-card .story {
+  margin: 12px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+}
+
 .move-card dl {
   margin: 12px 0 0;
   display: grid;
@@ -319,6 +333,21 @@ kbd {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.select-dossiers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.dossier.p1 {
+  border-color: rgba(34, 211, 238, 0.45);
+}
+
+.dossier.p2 {
+  border-color: rgba(244, 114, 182, 0.45);
+}
+
 .agent {
   display: grid;
   gap: 4px;
@@ -328,6 +357,13 @@ kbd {
 
 .agent .glyph {
   font-size: 30px;
+}
+
+.agent .type {
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
 }
 
 .agent small {
@@ -352,6 +388,10 @@ kbd {
 @media (max-width: 720px) {
   .select-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .select-dossiers {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -36,6 +36,7 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, state: EngineStat
   for (const p of state.projectiles) {
     const look = lookFor(state.fighters[p.owner]?.char.id ?? '')
     const dir = Math.sign(p.vx) || 1
+    if (p.attack.style === 'beam') drawBeam(ctx, p, state.fighters[p.owner].x + dir * 30, look)
     ctx.globalAlpha = 0.3
     ctx.fillStyle = look.primary
     ctx.beginPath()
@@ -50,6 +51,19 @@ export function drawProjectiles(ctx: CanvasRenderingContext2D, state: EngineStat
     ctx.arc(p.x + dir * 2, p.y, p.radius * 0.5, 0, Math.PI * 2)
     ctx.fill()
   }
+}
+
+/** Piercing beams stretch from the caster's hands to the tip. */
+function drawBeam(ctx: CanvasRenderingContext2D, p: EngineState['projectiles'][number], fromX: number, look: { primary: string; accent: string }): void {
+  const left = Math.min(fromX, p.x)
+  const width = Math.abs(p.x - fromX)
+  ctx.globalAlpha = 0.35
+  ctx.fillStyle = look.primary
+  ctx.fillRect(left, p.y - p.radius, width, p.radius * 2)
+  ctx.globalAlpha = 0.9
+  ctx.fillStyle = look.accent
+  ctx.fillRect(left, p.y - p.radius * 0.35, width, p.radius * 0.7)
+  ctx.globalAlpha = 1
 }
 
 export function drawParticles(ctx: CanvasRenderingContext2D, particles: Particle[]): void {

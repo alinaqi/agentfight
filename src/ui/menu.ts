@@ -40,15 +40,32 @@ Hold back to block · tap forward twice to dash · light+medium throws · down+h
 }
 
 export function renderSelect(root: HTMLElement, p1: number, p2: number, onPick: (player: number, index: number) => void, onStart: () => void): void {
+  const p1Char = ROSTER[p1]
+  const p2Char = ROSTER[p2]
   root.innerHTML = ''
   root.className = 'screen select'
   root.innerHTML = `
     <div class="select-main">
       <h1>Choose your agent</h1>
       <div class="select-grid">
-        ${ROSTER.map((c, i) => `<button class="agent ${i === p1 ? 'p1' : ''} ${i === p2 ? 'p2' : ''}" data-index="${i}" style="--agent: ${c.color}"><img class="portrait" src="${spriteUrl(c.id, 'portrait')}" alt=""/><strong>${c.name}</strong><small>${c.tagline}</small></button>`).join('')}
+        ${ROSTER.map((c, i) => `<button class="agent ${i === p1 ? 'p1' : ''} ${i === p2 ? 'p2' : ''}" data-index="${i}" style="--agent: ${c.color}"><img class="portrait" src="${spriteUrl(c.id, 'portrait')}" alt=""/><strong>${c.name}</strong><span class="type">${c.archetype}</span><small>${c.tagline}</small></button>`).join('')}
       </div>
-      <p class="pick">P1: ${ROSTER[p1].name} · P2: ${ROSTER[p2].name}</p>
+      <div class="select-dossiers">
+        ${[
+          { label: 'P1', char: p1Char, cls: 'p1' },
+          { label: 'P2', char: p2Char, cls: 'p2' }
+        ].map(({ label, char, cls }) => `
+          <article class="move-card dossier ${cls}" style="--agent: ${char.color}">
+            <header><span class="glyph">${char.glyph}</span><strong>${label}: ${char.name}</strong><small><span class="type">${char.archetype}</span> · ${char.tagline}</small></header>
+            <p class="story">${char.story}</p>
+            <dl>
+              <dt>Special</dt><dd>${char.moveList.special}</dd>
+              <dt>Super</dt><dd>${char.moveList.super}</dd>
+            </dl>
+          </article>
+        `).join('')}
+      </div>
+      <p class="pick">P1: ${p1Char.name} (${p1Char.archetype}) · P2: ${p2Char.name} (${p2Char.archetype})</p>
       <button class="card primary" data-start>Start Fight</button>
     </div>
   `
@@ -112,11 +129,12 @@ export function renderMoveList(root: HTMLElement, onBack: () => void): void {
         </ul>
       </section>
       <section class="moves">
-        <h2>Character Specials</h2>
+        <h2>Agent Files — types, powers &amp; stories</h2>
         <div class="move-grid">
           ${ROSTER.map((c) => `
             <article class="move-card" style="--agent: ${c.color}">
-              <header><span class="glyph">${c.glyph}</span><strong>${c.name}</strong><small>${c.tagline}</small></header>
+              <header><span class="glyph">${c.glyph}</span><strong>${c.name}</strong><small><span class="type">${c.archetype}</span> · ${c.tagline}</small></header>
+              <p class="story">${c.story}</p>
               <dl>
                 <dt>Special</dt><dd>${c.moveList.special}</dd>
                 <dt>Super</dt><dd>${c.moveList.super}</dd>

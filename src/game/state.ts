@@ -39,6 +39,11 @@ export interface FighterState {
   attackPhase: 'startup' | 'active' | 'recovery' | null
   attackTimer: number
   attackHasHit: boolean
+  /** Hits the current move may still land, and the gap before the next one. */
+  hitsLeft: number
+  rehit: number
+  /** A teleport move has already relocated. */
+  warped: boolean
   /** Attack began in the air; landing cancels it. */
   airAttack: boolean
   hitstun: number
@@ -74,6 +79,8 @@ export interface Projectile {
   vx: number
   radius: number
   remaining: number
+  hitsLeft: number
+  cooldown: number
 }
 
 export interface EngineState {
@@ -113,7 +120,7 @@ export function createFighter(char: CharacterDef, x: number, facing: number, ind
   return {
     index, char, hp: char.health, meter: 0, x, y: 0, vx: 0, vy: 0,
     facing: facing === 1 ? 1 : -1, state: 'idle', stateTime: 0,
-    attackKind: null, attackPhase: null, attackTimer: 0, attackHasHit: false, airAttack: false,
+    attackKind: null, attackPhase: null, attackTimer: 0, attackHasHit: false, hitsLeft: 0, rehit: 0, warped: false, airAttack: false,
     hitstun: 0, blockstun: 0, onGround: true, specialTimer: 0, superTimer: 0,
     comboCount: 0, comboDamage: 0, crouching: false, guard: null, holdBack: false,
     push: 0, armor: false, heldAttack: 0, buffer: 0, bufferTime: 0,

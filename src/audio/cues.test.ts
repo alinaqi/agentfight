@@ -76,6 +76,13 @@ describe('audio cues', () => {
     expect(audioCues(tr, next)).toContain('vo-round1')
   })
 
+  it('rings a parry clank when a counter triggers', () => {
+    const { s, tr } = setup()
+    audioCues(tr, s)
+    s.events.push({ type: 'counter', attackerIndex: 0 })
+    expect(audioCues(tr, s)).toEqual(['block'])
+  })
+
   it('picks music by screen and stage city', () => {
     expect(musicFor('menu', 'San Francisco')).toBe('music-menu')
     expect(musicFor('select', 'Beijing')).toBe('music-menu')

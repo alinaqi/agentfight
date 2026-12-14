@@ -66,4 +66,46 @@ describe('cpu', () => {
     const input = cpuInput(createCpu('hard', always), view, 0.01)
     expect(input.light || input.medium || input.heavy || input.super).toBe(true)
   })
+
+  describe('uses each super where it works', () => {
+    function charged(id: string, meX: number, oppX: number) {
+      const view = pair(meX, oppX)
+      view.me = createFighter(ROSTER.find((c) => c.id === id)!, meX, oppX > meX ? 1 : -1, 1)
+      view.me.meter = 100
+      return view
+    }
+
+    it('Claude answers an incoming strike with its counter super', () => {
+      const view = charged('claude', 400, 470)
+      startAttack(view.opp, 'heavy')
+      expect(cpuInput(createCpu('hard', always), view, 0.01).super).toBe(true)
+    })
+
+    it('Claude never spends the counter on a punish (it would whiff)', () => {
+      const view = charged('claude', 400, 480)
+      startAttack(view.opp, 'heavy')
+      view.opp.attackPhase = 'recovery'
+      view.opp.attackTimer = 0.2
+      expect(cpuInput(createCpu('hard', always), view, 0.01).super).toBe(false)
+    })
+
+    it('Codex punishes a whiff with its barrage', () => {
+      const view = charged('codex', 400, 480)
+      view.opp = createFighter(ROSTER[0], 480, -1, 0)
+      startAttack(view.opp, 'heavy')
+      view.opp.attackPhase = 'recovery'
+      view.opp.attackTimer = 0.2
+      expect(cpuInput(createCpu('hard', always), view, 0.01).super).toBe(true)
+    })
+
+    it('Kimi fires the beam from full screen', () => {
+      const view = charged('kimi', 150, 800)
+      expect(cpuInput(createCpu('hard', always), view, 0.01).super).toBe(true)
+    })
+
+    it('Zcode does not fire its grab from across the screen', () => {
+      const view = charged('zcode', 150, 800)
+      expect(cpuInput(createCpu('hard', always), view, 0.01).super).toBeFalsy()
+    })
+  })
 })

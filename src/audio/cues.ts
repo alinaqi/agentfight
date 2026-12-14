@@ -21,7 +21,7 @@ function impact(damage: number): string {
 function eventCues(tr: CueTracker, s: EngineState, out: string[]): void {
   for (const e of s.events.slice(tr.events)) {
     if (e.type === 'hit') out.push(impact(e.damage ?? 0))
-    else if (e.type === 'block' || e.type === 'tech') out.push('block')
+    else if (e.type === 'block' || e.type === 'tech' || e.type === 'counter') out.push('block')
     else if (e.type === 'throw') out.push('throw')
     else if (e.type === 'ko') out.push('ko')
   }

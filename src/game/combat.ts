@@ -2,6 +2,7 @@ import { attackOf } from './attacks'
 import { overlaps, type Box } from './collision'
 import { applyHit } from './hits'
 import { stepProjectiles, spawnProjectile } from './projectiles'
+import { counterContact, warpBehind } from './supers'
 import { FLOOR, STAGE_LEFT, STAGE_RIGHT, type EngineState, type FighterState } from './state'
 import type { AttackDef } from './types'
 
@@ -85,21 +86,30 @@ function throwable(f: FighterState): boolean {
 
 function strike(state: EngineState, f: FighterState): Contact | null {
   const move = attackOf(f)
-  if (f.attackPhase !== 'active' || f.attackHasHit || !move) return null
+  if (f.attackPhase !== 'active' || f.hitsLeft <= 0 || f.rehit > 0 || !move || move.style === 'counter') return null
   if (move.projectile) {
     f.attackHasHit = true
+    f.hitsLeft = 0
     spawnProjectile(state, f, move)
     return null
   }
+  if (move.style === 'teleport') warpBehind(state, f)
   const target = state.fighters[1 - f.index]
   if (target.invuln > 0 || target.state === 'ko') return null
   if (move.throw && !throwable(target)) return null
   const hitbox = strikeBox(f, move)
   const hurtbox = body(target)
   if (!overlaps(hitbox, hurtbox)) return null
-  f.attackHasHit = true
+  landed(f, move)
   const blocked = !move.throw && canGuard(target, f.facing, guardLevel(f, move))
   return { attackerIndex: f.index, attack: move, direction: f.facing, blocked, impact: centre(hitbox, hurtbox) }
+}
+
+/** Multi-hit moves re-arm after an even share of their active time. */
+function landed(f: FighterState, move: AttackDef): void {
+  f.attackHasHit = true
+  f.hitsLeft -= 1
+  f.rehit = move.active / (move.hits ?? 1)
 }
 
 function centre(a: Box, b: Box): { x: number; y: number } {
@@ -118,13 +128,14 @@ function throwTech(state: EngineState, contacts: Contact[]): boolean {
 export function resolveCombat(state: EngineState, dt: number, onImpact: ImpactFn = () => undefined): void {
   const contacts: Contact[] = []
   for (const f of state.fighters) {
+    f.rehit = Math.max(0, f.rehit - dt)
     const contact = strike(state, f)
     if (contact) contacts.push(contact)
   }
   stepProjectiles(state, dt, contacts)
   if (throwTech(state, contacts)) return
   for (const contact of contacts) {
-    if (state.fighters[1 - contact.attackerIndex].hp <= 0) continue
+    if (state.fighters[1 - contact.attackerIndex].hp <= 0 || counterContact(state, contact)) continue
     const hit = applyHit(state, { ...contact })
     onImpact(contact.impact.x, contact.impact.y, hit.blocked)
   }

@@ -34,8 +34,36 @@ function roundEndText(state: EngineState): string {
   return winner && winner.hp === winner.char.health ? 'PERFECT' : 'K.O.'
 }
 
+const COUNTER_SHOW = 0.9
+
+/** A counter just landed: which side pulled it off, and how long ago. */
+export function counterFlash(state: EngineState): { side: number; age: number } | null {
+  if (state.impactTime > COUNTER_SHOW) return null
+  const recent = state.events.slice(-3).find((e) => e.type === 'counter')
+  return recent ? { side: recent.attackerIndex ?? 0, age: state.impactTime } : null
+}
+
+/** Smaller side callout over the fighter who countered. */
+export function drawCounter(ctx: CanvasRenderingContext2D, state: EngineState, w: number): void {
+  const flash = counterFlash(state)
+  if (!flash) return
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, (COUNTER_SHOW - flash.age) * 4)
+  ctx.translate(flash.side === 0 ? w * 0.25 : w * 0.75, 150)
+  ctx.scale(1 + Math.max(0, 0.15 - flash.age) * 4, 1 + Math.max(0, 0.15 - flash.age) * 4)
+  ctx.font = `italic 900 46px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.lineWidth = 8
+  ctx.strokeStyle = '#0c0d14'
+  ctx.strokeText('COUNTER!', 0, 0)
+  ctx.fillStyle = '#5ce1ff'
+  ctx.fillText('COUNTER!', 0, 0)
+  ctx.restore()
+}
+
 export function drawAnnouncer(ctx: CanvasRenderingContext2D, state: EngineState, view: { w: number; h: number }): void {
   if (state.state === 'match_end') return matchEnd(ctx, state, view)
+  drawCounter(ctx, state, view.w)
   if (state.state === 'round_end') {
     const age = ROUND_END_TIME - state.roundEndTimer
     callout(ctx, roundEndText(state), { ...view, age, color: '#ff5f7a' })

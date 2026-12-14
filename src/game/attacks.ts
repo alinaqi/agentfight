@@ -75,12 +75,20 @@ export function startAttack(f: FighterState, kind: AttackKind): void {
   f.attackKind = kind
   f.attackPhase = 'startup'
   f.attackTimer = attack.startup
-  f.attackHasHit = false
+  armMove(f, attack)
   f.airAttack = !f.onGround
   f.buffer = 0
   f.armor = attack.armor ?? false
   f.guard = null
   if (f.onGround) f.vx = 0
+}
+
+function armMove(f: FighterState, attack: AttackDef): void {
+  f.attackHasHit = false
+  f.hitsLeft = attack.hits ?? 1
+  f.rehit = 0
+  f.warped = false
+  if (attack.invuln) f.invuln = attack.invuln
 }
 
 export function interruptAttack(f: FighterState): void {

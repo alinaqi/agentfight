@@ -32,7 +32,9 @@ const testChar: CharacterDef = {
     special: 'Quarter-circle + attack',
     super: 'Quarter-circle x2 + attack'
   },
-  tagline: 'The careful one'
+  tagline: 'The careful one',
+  archetype: 'All-Rounder',
+  story: 'The veteran reviewer who never merges before reading the diff twice.'
 }
 
 const idle: FighterInput = {

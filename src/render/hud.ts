@@ -57,12 +57,13 @@ function pips(ctx: CanvasRenderingContext2D, state: EngineState, w: number): voi
 }
 
 function names(ctx: CanvasRenderingContext2D, state: EngineState, w: number): void {
+  const [p1, p2] = state.fighters
   ctx.font = `800 13px ${FONT}`
   ctx.fillStyle = '#ffffff'
   ctx.textAlign = 'left'
-  ctx.fillText(state.fighters[0].char.name.toUpperCase(), BAR.margin, 18)
+  ctx.fillText(`${p1.char.name.toUpperCase()} · ${p1.char.archetype.toUpperCase()}`, BAR.margin, 18)
   ctx.textAlign = 'right'
-  ctx.fillText(state.fighters[1].char.name.toUpperCase(), w - BAR.margin, 18)
+  ctx.fillText(`${p2.char.name.toUpperCase()} · ${p2.char.archetype.toUpperCase()}`, w - BAR.margin, 18)
 }
 
 function timer(ctx: CanvasRenderingContext2D, state: EngineState, w: number): void {
