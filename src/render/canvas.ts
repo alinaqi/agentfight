@@ -32,65 +32,6 @@ export interface Particle {
   size: number
 }
 
-let arenaCache: { canvas: HTMLCanvasElement; w: number; h: number } | null = null
-
-function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const gradient = ctx.createLinearGradient(0, 0, 0, h)
-  gradient.addColorStop(0, '#3b0f2e')
-  gradient.addColorStop(0.35, '#6b1d46')
-  gradient.addColorStop(0.7, '#1b2b56')
-  gradient.addColorStop(1, '#07101f')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, w, h)
-  const sunX = w * 0.28
-  const sunY = h - 220
-  const sun = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 110)
-  sun.addColorStop(0, '#ffd166')
-  sun.addColorStop(0.35, 'rgba(255,209,102,0.45)')
-  sun.addColorStop(1, 'rgba(255,209,102,0)')
-  ctx.fillStyle = sun
-  ctx.fillRect(sunX - 110, sunY - 110, 220, 220)
-}
-
-function paintFloor(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const horizon = h - 150
-  ctx.fillStyle = 'rgba(8,6,20,0.4)'
-  ctx.fillRect(0, horizon, w, h - horizon)
-  ctx.fillStyle = '#ff7ac8'
-  ctx.fillRect(0, horizon - 2, w, 4)
-}
-
-/** Static backdrop is painted once to an offscreen canvas and blitted each frame. */
-function arenaBackdrop(w: number, h: number): HTMLCanvasElement | null {
-  if (arenaCache && arenaCache.w === w && arenaCache.h === h) return arenaCache.canvas
-  if (typeof document === 'undefined') return null
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  paintSky(ctx, w, h)
-  paintFloor(ctx, w, h)
-  arenaCache = { canvas, w, h }
-  return canvas
-}
-
-export function drawArena(ctx: CanvasRenderingContext2D, w: number, h: number, t: number): void {
-  const backdrop = arenaBackdrop(w, h)
-  if (backdrop) ctx.drawImage(backdrop, 0, 0)
-  else paintSky(ctx, w, h)
-  const horizon = h - 150
-  ctx.strokeStyle = 'rgba(255,180,92,0.35)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  for (let i = -8; i <= 8; i += 1) {
-    const x = w / 2 + i * 90 + Math.sin(t * 2 + i) * 6
-    ctx.moveTo(x, horizon + 40)
-    ctx.lineTo(x - 30, h)
-  }
-  ctx.stroke()
-}
-
 export function drawProjectiles(ctx: CanvasRenderingContext2D, state: EngineState): void {
   for (const p of state.projectiles) {
     const look = lookFor(state.fighters[p.owner]?.char.id ?? '')

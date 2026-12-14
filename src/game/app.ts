@@ -1,7 +1,9 @@
 import { getCharacter, ROSTER } from './roster'
 import { createMatch, type EngineState, type FighterInput } from './state'
 import { stepMatch } from './match'
-import { drawAnnouncer, drawArena, drawEffects, drawFighter, drawHud, drawParticles, drawProjectiles, preloadSprites, resetHud, type Particle } from '../render/canvas'
+import { drawAnnouncer, drawEffects, drawFighter, drawHud, drawParticles, drawProjectiles, preloadSprites, resetHud, type Particle } from '../render/canvas'
+import { stageFor, type StageId } from './stages'
+import { drawArena, drawStageLabel, drawWatermark, preloadArena } from '../render/arena'
 
 export type Mode = 'menu' | 'select' | 'fight' | 'pause'
 export type Difficulty = 'easy' | 'normal' | 'hard'
@@ -16,6 +18,7 @@ export interface GameApp {
   state: EngineState
   particles: Particle[]
   input: [FighterInput, FighterInput]
+  stage: StageId
   time: number
   lastTime: number
   fps: number
@@ -26,9 +29,11 @@ export function createApp(canvas: HTMLCanvasElement): GameApp {
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('Canvas 2D not supported')
   preloadSprites([ROSTER[0].id, ROSTER[1].id])
+  const stage = stageFor(ROSTER[0].id, ROSTER[1].id)
+  preloadArena(stage)
   return {
     canvas, ctx, mode: 'fight', state: createMatch(ROSTER[0], ROSTER[1]), particles: [],
-    input: [{ ...IDLE_INPUT }, { ...IDLE_INPUT }], time: 0, lastTime: performance.now(), fps: 0, memory: 0
+    input: [{ ...IDLE_INPUT }, { ...IDLE_INPUT }], stage, time: 0, lastTime: performance.now(), fps: 0, memory: 0
   }
 }
 
@@ -68,7 +73,7 @@ export function renderGame(app: GameApp, dt: number): void {
   const shake = state.shake > 0 ? Math.sin(app.time * 90) * state.shake : 0
   ctx.save()
   ctx.translate(shake, shake * 0.3)
-  drawArena(ctx, w, h, app.time)
+  drawArena(ctx, w, h, app.stage)
   for (const f of backToFront(state)) drawFighter(ctx, f, app.time)
   drawProjectiles(ctx, state)
   drawParticles(ctx, app.particles)
@@ -76,6 +81,8 @@ export function renderGame(app: GameApp, dt: number): void {
   ctx.restore()
   drawHud(ctx, state, w, dt)
   if (app.mode === 'fight' || app.mode === 'pause') drawAnnouncer(ctx, state, { w, h })
+  if (state.state === 'intro' || app.mode !== 'fight') drawStageLabel(ctx, w, h, app.stage)
+  drawWatermark(ctx, w, h)
   if (app.mode === 'pause') drawPause(ctx, w, h)
   const mem = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
   app.memory = mem ? mem.usedJSHeapSize / 1024 / 1024 : 0
@@ -114,6 +121,8 @@ export function changeCharacters(app: GameApp, p1Id: string, p2Id: string): void
   const p1 = getCharacter(p1Id) ?? ROSTER[0]
   const p2 = getCharacter(p2Id) ?? ROSTER[1]
   preloadSprites([p1.id, p2.id])
+  app.stage = stageFor(p1.id, p2.id)
+  preloadArena(app.stage)
   app.state = createMatch(p1, p2)
   app.particles.length = 0
   resetHud()

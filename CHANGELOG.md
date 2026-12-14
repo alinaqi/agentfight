@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Painted stage backgrounds at real locations (Golden Gate Bridge, California Street in San Francisco; Temple of Heaven, Forbidden City in Beijing). Matches with Kimi or Zcode are fought in Beijing, otherwise P1 hosts. Generator: `scripts/stages/`.
+- ElevenLabs soundtrack (menu, San Francisco and Beijing themes), 17 sound effects and announcer calls (rounds, Fight, K.O., Perfect, Time, Draw, winner). Pure cue director (`src/audio/cues.ts`) plus a lazy Web Audio player. N mutes. Generator: `scripts/audio/`.
+- "developed with palgu>" watermark on every frame.
 - Illustrated characters: 16 hand-painted-style poses per agent (stance, walk, crouch, jump, jab, kick, heavy, block, hit, down, win, special, super, sweep, grab, dash) generated on Replicate (gpt-image-2 + nano-banana), chroma-keyed and packed into one WebP atlas per character by `scripts/sprites/`. Loaded on demand for the two fighters in a match, with breathing, hit shake, hit flash, aura and afterimages layered on top; the vector rig remains as the loading fallback. Select screen shows character portraits.
 
 - Articulated, animated fighters with a distinct look per agent (halo sage, hooded hacker, jet-boot flier, scarf scholar, horned brute, afterimage speedster), poses for every state.

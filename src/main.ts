@@ -6,6 +6,9 @@ import { cpuTick, createSession, type Session } from './game/session'
 import { ROSTER } from './game/roster'
 import { renderHud } from './ui/hud'
 import { renderMenu, renderMoveList, renderSelect } from './ui/menu'
+import { audioCues, createCueTracker, musicFor } from './audio/cues'
+import { audioLog, playSfx, prefetchSfx, setMusic, toggleMute, unlockAudio } from './audio/player'
+import { STAGES } from './game/stages'
 
 const appRoot = document.querySelector<HTMLDivElement>('#app')
 if (!appRoot) throw new Error('missing #app')
@@ -30,7 +33,7 @@ const hudEl = hud
 setupCanvas(canvas)
 const app = createApp(canvas)
 setMode(app, 'menu')
-if (import.meta.env.DEV) Object.assign(window, { __agentFight: app })
+if (import.meta.env.DEV) Object.assign(window, { __agentFight: app, __audioLog: audioLog })
 const ui = { difficulty: 'normal' as Difficulty, vsCpu: true, p1: 0, p2: 1 }
 let session: Session = createSession(app, ui.difficulty)
 
@@ -41,11 +44,35 @@ startLoop(app, {
     else app.input[1] = readHeldInput(1)
   },
   step: stepGame,
-  afterRender: () => renderHud(app, hudEl)
+  afterRender: () => {
+    renderHud(app, hudEl)
+    directAudio()
+  }
+})
+
+const cues = createCueTracker()
+prefetchSfx(['hit-light', 'hit-medium', 'hit-heavy', 'block', 'swing', 'swing-heavy', 'vo-round1', 'vo-fight', 'vo-ko'])
+
+/** Turn what changed in the match into sound, and keep the right music playing. */
+function directAudio(): void {
+  setMusic(musicFor(app.mode, STAGES[app.stage].city))
+  if (app.mode !== 'fight') return
+  for (const cue of audioCues(cues, app.state)) playSfx(cue)
+}
+
+window.addEventListener('keydown', unlockAudio)
+window.addEventListener('pointerdown', unlockAudio)
+document.addEventListener('click', (event) => {
+  const button = (event.target as HTMLElement).closest('button')
+  if (button) playSfx(button.matches('[data-start],[data-mode]') ? 'confirm' : 'select')
 })
 attachKeyboard()
 
 window.addEventListener('keydown', (event) => {
+  if (event.code === 'KeyN') {
+    toggleMute()
+    return
+  }
   if (app.mode === 'menu' || app.mode === 'select') return
   if (app.state.state === 'match_end') return onMatchEndKey(event.code)
   if (event.code === 'Escape') setMode(app, app.mode === 'pause' ? 'fight' : 'pause')

@@ -28,7 +28,7 @@ export function renderMenu(root: HTMLElement, options: MenuOptions, onMode: (mod
       </div>
       <p class="legend">P1: A/D move · W jump · S crouch · E block · F/G/H light/medium/heavy · Q special · R super
 P2: Arrows move · ↑ jump · ↓ crouch · Numpad0 or ; block · Numpad1/2/3 or , . / attacks · Numpad4 or ' special · Numpad5 or ] super
-Hold back to block · tap forward twice to dash · light+medium throws · down+heavy sweeps</p>
+Hold back to block · tap forward twice to dash · light+medium throws · down+heavy sweeps · N mutes sound</p>
     </div>
   `
   root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((btn) => {
