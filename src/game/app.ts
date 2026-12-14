@@ -231,16 +231,16 @@ export function renderGame(app: GameApp, dt: number): void {
     drawEnd(ctx, app.state, w, h)
   }
   if (app.state.introTimer > 0) {
-    ctx.fillStyle = 'rgba(12,13,20,0.7)'
+    ctx.fillStyle = 'rgba(12,13,20,0.12)'
     ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = '#ffffff'
-    ctx.font = '700 48px SFMono-Regular, ui-monospace, monospace'
+    ctx.font = '700 22px SFMono-Regular, ui-monospace, monospace'
     ctx.textAlign = 'center'
-    ctx.fillText(app.state.fighters[0].char.name.toUpperCase(), w / 2, h / 2 - 30)
-    ctx.fillText('VS', w / 2, h / 2 + 30)
-    ctx.fillText(app.state.fighters[1].char.name.toUpperCase(), w / 2, h / 2 + 90)
-    ctx.font = '600 16px SFMono-Regular, ui-monospace, monospace'
-    ctx.fillText('READY?', w / 2, h / 2 + 150)
+    ctx.fillText(app.state.fighters[0].char.name.toUpperCase(), w / 2, 80)
+    ctx.fillText('VS', w / 2, 108)
+    ctx.fillText(app.state.fighters[1].char.name.toUpperCase(), w / 2, 136)
+    ctx.font = '600 11px SFMono-Regular, ui-monospace, monospace'
+    ctx.fillText('READY?', w / 2, 152)
   }
   if (app.mode === 'pause') {
     ctx.fillStyle = 'rgba(12,13,20,0.8)'

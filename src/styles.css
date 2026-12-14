@@ -44,7 +44,16 @@ body {
 
 .frame {
   width: 100%;
-  display: none;
+  display: block;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
 }
 
 .menu-host {
